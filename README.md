@@ -1,0 +1,119 @@
+# TQ-Automation Energy Manager for Home Assistant
+
+Read the energy meter values of the [TQ-Automation Energy Manager 300](https://www.tq-group.com/) in Home Assistant through its local JSON API.
+The same device is also sold as B-control Energy Manager EM-300 and as Kostal EM300LR.
+
+Use it to see how much power you draw from and feed into the grid, and to add your grid energy to the Energy dashboard.
+
+<!-- ha-marketplace:exclude-start -->
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=stieler-it&repository=ha-tq-energymanager&category=integration)
+
+## Installation
+
+Open the Marketplace in Home Assistant (**Settings** > **Marketplace**), search for **TQ-Automation Energy Manager**, and install it.
+You can also use the badge above, or install it through [HACS](https://hacs.xyz/) as a custom repository: `stieler-it/ha-tq-energymanager` with the type **Integration**.
+
+After the installation, restart Home Assistant if the Marketplace asks you to.
+
+<!-- ha-marketplace:exclude-end -->
+
+## Supported devices
+
+- TQ-Automation Energy Manager 300 (EM 300)
+- B-control Energy Manager EM-300
+- Kostal EM300LR
+
+## Prerequisites
+
+1. Make sure your Energy Manager is connected to your network and reachable from Home Assistant.
+2. Find the IP address or hostname of your Energy Manager, for example in your router.
+3. Have the serial number and the password of your Energy Manager ready. The integration uses the serial number as the login name.
+
+## Setup
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tq_energymanager)
+
+1. Go to **Settings** > **Devices & services**.
+2. Select **Add integration** and search for **TQ-Automation Energy Manager**.
+3. Enter the following information:
+   - **Host**: The IP address or hostname of your Energy Manager. For example, `192.168.1.100`.
+   - **Serial number**: The serial number of your Energy Manager. It is used as the login name.
+   - **Password**: The password of your Energy Manager.
+
+Home Assistant can discover Energy Managers on your network using SSDP.
+For a discovered device, you only need to enter the password.
+
+## Supported functionality
+
+All entities belong to one device.
+
+### Sensors
+
+- **Purchase active power**
+  - **Description**: The power you currently draw from the grid, in W.
+- **Purchase active energy**
+  - **Description**: The total energy you have drawn from the grid, in Wh.
+  - **Remarks**: This sensor can be used in the Energy dashboard.
+- **Feed-in active power**
+  - **Description**: The power you currently feed into the grid, in W.
+- **Feed-in active energy**
+  - **Description**: The total energy you have fed into the grid, in Wh.
+  - **Remarks**: This sensor can be used in the Energy dashboard.
+- **Supply frequency**
+  - **Description**: The frequency of the grid, in Hz.
+
+## Data updates
+
+The integration polls data from the device every 60 seconds.
+If a request fails, the integration logs in again and tries once more before the entities become unavailable.
+
+## Known limitations
+
+- The integration only reads values from the device. It does not change any settings of your Energy Manager.
+- The integration provides the five sensors listed above.
+
+## Troubleshooting
+
+<details>
+<summary>Can't set up the device ("Failed to connect")</summary>
+
+This means Home Assistant cannot reach the Energy Manager under the host you entered.
+
+1. Make sure your Energy Manager is powered on and connected to your network.
+2. Check that the host is correct and that Home Assistant can reach the device on your network.
+
+</details>
+
+<details>
+<summary>Invalid authentication</summary>
+
+This means the Energy Manager did not accept the serial number or the password.
+
+1. Check that you entered the correct serial number and password.
+2. If you changed the password on the device, Home Assistant asks you to sign in again. Enter the new password to continue.
+
+</details>
+
+## Removing the integration
+
+1. Go to **Settings** > **Devices & services** and select **TQ-Automation Energy Manager**.
+2. Select the three dots menu next to the entry and select **Delete**.
+
+If you installed it from the Marketplace, you can remove the integration files in the Marketplace afterwards.
+
+## Development
+
+The integration uses the [tqenergymanager300](https://github.com/stieler-it/tqenergymanager300py) library.
+
+```bash
+pip install -r requirements_test.txt
+ruff check . && ruff format --check .
+pytest
+```
+
+A release needs the same version in `custom_components/tq_energymanager/manifest.json` and in the tag of the GitHub release.
+
+## Disclaimer
+
+This project is not affiliated with TQ-Systems GmbH or any of its affiliates.

@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component
+ruff
+# Keep in sync with the requirements in manifest.json
+tqenergymanager300==1.0.0

@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Enter the connection details of your TQ-Automation Energy Manager 300. The serial number is used as the login name.",
+        "data": {
+          "host": "Host",
+          "serialnumber": "Serial number",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the Energy Manager.",
+          "serialnumber": "Serial number of the Energy Manager, used as login name.",
+          "password": "Password of the Energy Manager."
+        }
+      },
+      "ssdp_user": {
+        "description": "An Energy Manager 300 was discovered. Enter its password to finish the setup.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Password of the Energy Manager."
+        }
+      },
+      "reauth_confirm": {
+        "description": "The password of the Energy Manager is no longer valid. Enter the current password.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Password of the Energy Manager."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured",
+      "cannot_connect": "Failed to connect",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "active_power_purchase": {
+        "name": "Purchase active power"
+      },
+      "active_energy_purchase": {
+        "name": "Purchase active energy"
+      },
+      "active_power_feedin": {
+        "name": "Feed-in active power"
+      },
+      "active_energy_feedin": {
+        "name": "Feed-in active energy"
+      },
+      "supply_frequency": {
+        "name": "Supply frequency"
+      }
+    }
+  }
+}
