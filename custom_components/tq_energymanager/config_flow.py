@@ -5,19 +5,23 @@ from collections.abc import Mapping
 from typing import Any, override
 from urllib.parse import urlparse
 
-import requests
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
 )
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServiceInfo
-from tqenergymanager300.tqenergymanager300 import TqEnergyManagerJsonClient
+from tqenergymanager300 import (
+    TqEnergyManagerAuthenticationError,
+    TqEnergyManagerError,
+    TqEnergyManagerJsonClient,
+)
 
 from .const import CONF_SERIALNUMBER, DOMAIN
 
@@ -42,16 +46,18 @@ async def validate_input(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
     Raises CannotConnect or InvalidAuth.
     """
     client = TqEnergyManagerJsonClient(
-        data[CONF_HOST], data[CONF_SERIALNUMBER], data[CONF_PASSWORD]
+        data[CONF_HOST],
+        data[CONF_SERIALNUMBER],
+        data[CONF_PASSWORD],
+        session=async_get_clientsession(hass),
     )
 
     try:
-        # The library is not async, so run it in the executor
-        logged_in = await hass.async_add_executor_job(client.login)
-    except requests.exceptions.RequestException as exc:
+        await client.login()
+    except TqEnergyManagerAuthenticationError as exc:
+        raise InvalidAuth from exc
+    except TqEnergyManagerError as exc:
         raise CannotConnect from exc
-    if not logged_in:
-        raise InvalidAuth
 
 
 class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
