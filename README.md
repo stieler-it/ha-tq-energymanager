@@ -62,7 +62,6 @@ All entities belong to one device.
   - **Remarks**: This sensor can be used in the Energy dashboard.
 - **Supply frequency**
   - **Description**: The frequency of the grid, in Hz.
-  - **Remarks**: The device reports the frequency with an accuracy of three decimal places, for example 50.001 Hz. Home Assistant shows all three decimal places by default.
 
 ## Data updates
 

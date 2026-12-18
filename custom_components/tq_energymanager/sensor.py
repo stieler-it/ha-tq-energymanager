@@ -61,7 +61,6 @@ SENSOR_TYPES: tuple[SensorEntityDescription, ...] = (
         translation_key=TQDATA_SUPPLY_FREQUENCY,
         device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
-        suggested_display_precision=3,
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )

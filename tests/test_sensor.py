@@ -51,18 +51,3 @@ async def test_sensors(
     assert device is not None
     assert device.manufacturer == "TQ-Automation"
     assert device.serial_number == "12345678"
-
-
-async def test_frequency_display_precision(
-    hass: HomeAssistant,
-    entity_registry: er.EntityRegistry,
-    mock_client: MagicMock,
-    mock_config_entry: MockConfigEntry,
-) -> None:
-    """Test the frequency suggests three decimal places."""
-    mock_config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
-
-    entry = entity_registry.async_get("sensor.energy_manager_300_supply_frequency")
-    assert entry.options["sensor"]["suggested_display_precision"] == 3
