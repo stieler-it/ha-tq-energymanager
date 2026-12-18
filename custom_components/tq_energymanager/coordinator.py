@@ -4,13 +4,17 @@ import logging
 from datetime import timedelta
 from typing import override
 
-import requests
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from tqenergymanager300.tqenergymanager300 import TqEnergyManagerJsonClient
+from tqenergymanager300 import (
+    TqEnergyManagerAuthenticationError,
+    TqEnergyManagerError,
+    TqEnergyManagerJsonClient,
+)
 
 from .const import CONF_SERIALNUMBER, DOMAIN
 
@@ -41,31 +45,18 @@ class TqEnergyManagerCoordinator(DataUpdateCoordinator[dict[str, float]]):
             config_entry.data[CONF_HOST],
             config_entry.data[CONF_SERIALNUMBER],
             config_entry.data[CONF_PASSWORD],
+            session=async_get_clientsession(hass),
         )
-
-    async def _async_login(self) -> None:
-        """Log in to the device."""
-        try:
-            logged_in = await self.hass.async_add_executor_job(self.client.login)
-        except requests.exceptions.RequestException as err:
-            raise UpdateFailed(f"Cannot connect to the device: {err}") from err
-        if not logged_in:
-            raise ConfigEntryAuthFailed("Invalid credentials")
-
-    @override
-    async def _async_setup(self) -> None:
-        """Log in once before the first refresh."""
-        await self._async_login()
 
     @override
     async def _async_update_data(self) -> dict[str, float]:
-        """Fetch data from the device, logging in again if the session expired."""
+        """Fetch data from the device.
+
+        The library logs in on first use and again when the device session expired.
+        """
         try:
-            return await self.hass.async_add_executor_job(self.client.fetch_data)
-        except requests.exceptions.RequestException, ValueError, KeyError:
-            # The session might have expired, so log in again and retry once.
-            await self._async_login()
-        try:
-            return await self.hass.async_add_executor_job(self.client.fetch_data)
-        except (requests.exceptions.RequestException, ValueError, KeyError) as err:
+            return await self.client.fetch_data()
+        except TqEnergyManagerAuthenticationError as err:
+            raise ConfigEntryAuthFailed("Invalid credentials") from err
+        except TqEnergyManagerError as err:
             raise UpdateFailed(f"Error fetching data: {err}") from err
