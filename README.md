@@ -23,12 +23,14 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 - TQ-Automation Energy Manager 300 (EM 300)
 - B-control Energy Manager EM-300
 - Kostal EM300LR
+- TQ-Automation Energy Manager 420 (EM420), experimental: not yet confirmed on a real device
 
 ## Prerequisites
 
 1. Make sure your Energy Manager is connected to your network and reachable from Home Assistant.
 2. Find the IP address or hostname of your Energy Manager, for example in your router.
 3. Have the serial number and the password of your Energy Manager ready. The integration uses the serial number as the login name.
+4. For an EM420, you need an access token instead of the password. Create it in the web interface of the device under **Profile** > **Access tokens**, and authorize it there.
 
 ## Setup
 
@@ -36,12 +38,14 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 
 1. Go to **Settings** > **Devices & services**.
 2. Select **Add integration** and search for **TQ-Automation Energy Manager**.
-3. Enter the following information:
+3. Select your device: Energy Manager 300 or Energy Manager 420.
+4. Enter the following information:
    - **Host**: The IP address or hostname of your Energy Manager. For example, `192.168.1.100`.
    - **Serial number**: The serial number of your Energy Manager. It is used as the login name.
-   - **Password**: The password of your Energy Manager.
+   - **Password** (EM300): The password of your Energy Manager.
+   - **Access token** (EM420): The access token you created on the device.
 
-Home Assistant can discover Energy Managers on your network using SSDP.
+Home Assistant can discover an EM300 on your network using SSDP.
 For a discovered device, you only need to enter the password.
 
 ## Supported functionality
@@ -89,9 +93,9 @@ This means Home Assistant cannot reach the Energy Manager under the host you ent
 <details>
 <summary>Invalid authentication</summary>
 
-This means the Energy Manager did not accept the serial number or the password.
+This means the Energy Manager did not accept the serial number and password, or the access token.
 
-1. Check that you entered the correct serial number and password.
+1. Check that you entered the correct serial number and password. For an EM420, check that the access token is authorized and has not expired.
 2. If you changed the password on the device, Home Assistant asks you to sign in again. Enter the new password to continue.
 
 </details>

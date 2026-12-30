@@ -8,7 +8,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfFrequency, UnitOfPower
+from homeassistant.const import CONF_TOKEN, UnitOfEnergy, UnitOfFrequency, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -22,7 +22,7 @@ from tqenergymanager300.tqenergymanager300 import (
     TQDATA_SUPPLY_FREQUENCY,
 )
 
-from .const import CONF_SERIALNUMBER, DOMAIN
+from .const import CONF_SERIALNUMBER, DOMAIN, MODEL_EM300, MODEL_EM420
 from .coordinator import TqEnergyManagerConfigEntry, TqEnergyManagerCoordinator
 
 PARALLEL_UPDATES = 0
@@ -74,8 +74,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensor platform."""
     coordinator = entry.runtime_data
+    model = MODEL_EM420 if CONF_TOKEN in entry.data else MODEL_EM300
     async_add_entities(
-        EnergyMeterSensor(coordinator, description, entry.data[CONF_SERIALNUMBER])
+        EnergyMeterSensor(
+            coordinator, description, entry.data[CONF_SERIALNUMBER], model
+        )
         for description in SENSOR_TYPES
     )
 
@@ -90,6 +93,7 @@ class EnergyMeterSensor(CoordinatorEntity[TqEnergyManagerCoordinator], SensorEnt
         coordinator: TqEnergyManagerCoordinator,
         description: SensorEntityDescription,
         device_serial: str,
+        model: str,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
@@ -98,8 +102,8 @@ class EnergyMeterSensor(CoordinatorEntity[TqEnergyManagerCoordinator], SensorEnt
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_serial)},
             manufacturer="TQ-Automation",
-            model="Energy Manager 300",
-            name="Energy Manager 300",
+            model=model,
+            name=model,
             serial_number=device_serial,
         )
 

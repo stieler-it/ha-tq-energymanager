@@ -5,18 +5,16 @@ from datetime import timedelta
 from typing import override
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from tqenergymanager300 import (
     TqEnergyManagerAuthenticationError,
     TqEnergyManagerError,
-    TqEnergyManagerJsonClient,
 )
 
-from .const import CONF_SERIALNUMBER, DOMAIN
+from .client import create_client
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,12 +39,7 @@ class TqEnergyManagerCoordinator(DataUpdateCoordinator[dict[str, float]]):
             name=DOMAIN,
             update_interval=SCAN_INTERVAL,
         )
-        self.client = TqEnergyManagerJsonClient(
-            config_entry.data[CONF_HOST],
-            config_entry.data[CONF_SERIALNUMBER],
-            config_entry.data[CONF_PASSWORD],
-            session=async_get_clientsession(hass),
-        )
+        self.client = create_client(hass, config_entry.data)
 
     @override
     async def _async_update_data(self) -> dict[str, float]:

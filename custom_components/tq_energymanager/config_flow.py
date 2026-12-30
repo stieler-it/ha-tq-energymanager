@@ -7,10 +7,9 @@ from urllib.parse import urlparse
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_HOST, CONF_PASSWORD
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
@@ -20,16 +19,16 @@ from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServic
 from tqenergymanager300 import (
     TqEnergyManagerAuthenticationError,
     TqEnergyManagerError,
-    TqEnergyManagerJsonClient,
 )
 
-from .const import CONF_SERIALNUMBER, DOMAIN
+from .client import create_client
+from .const import CONF_SERIALNUMBER, DOMAIN, MODEL_EM300, MODEL_EM420
 
 _LOGGER = logging.getLogger(__name__)
 
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
+STEP_EM300_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
         vol.Required(CONF_SERIALNUMBER): str,
@@ -37,7 +36,17 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
     }
 )
 
+STEP_EM420_DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_SERIALNUMBER): str,
+        vol.Required(CONF_TOKEN): PASSWORD_SELECTOR,
+    }
+)
+
 STEP_PASSWORD_DATA_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
+
+STEP_TOKEN_DATA_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): PASSWORD_SELECTOR})
 
 
 async def validate_input(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
@@ -45,12 +54,7 @@ async def validate_input(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
 
     Raises CannotConnect or InvalidAuth.
     """
-    client = TqEnergyManagerJsonClient(
-        data[CONF_HOST],
-        data[CONF_SERIALNUMBER],
-        data[CONF_PASSWORD],
-        session=async_get_clientsession(hass),
-    )
+    client = create_client(hass, data)
 
     try:
         await client.login()
@@ -73,9 +77,15 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
         """Validate the data and return an error key, or None if it is valid."""
         try:
             await validate_input(self.hass, data)
-        except CannotConnect:
+        except CannotConnect as err:
+            _LOGGER.warning(
+                "Cannot read data from %s: %s", data[CONF_HOST], err.__cause__
+            )
             return "cannot_connect"
-        except InvalidAuth:
+        except InvalidAuth as err:
+            _LOGGER.warning(
+                "Authentication failed for %s: %s", data[CONF_HOST], err.__cause__
+            )
             return "invalid_auth"
         except Exception:
             _LOGGER.exception("Unexpected exception")
@@ -86,7 +96,33 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the initial step."""
+        """Let the user choose the device type."""
+        return self.async_show_menu(step_id="user", menu_options=["em300", "em420"])
+
+    async def async_step_em300(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set up an EM300 with its serial number and password."""
+        return await self._async_step_device(
+            "em300", STEP_EM300_DATA_SCHEMA, MODEL_EM300, user_input
+        )
+
+    async def async_step_em420(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set up an EM420 with an access token."""
+        return await self._async_step_device(
+            "em420", STEP_EM420_DATA_SCHEMA, MODEL_EM420, user_input
+        )
+
+    async def _async_step_device(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        title: str,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """Ask for the connection details and create the entry."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -96,15 +132,11 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             if error := await self._async_validate(user_input):
                 errors["base"] = error
             else:
-                return self.async_create_entry(
-                    title="Energy Manager 300", data=user_input
-                )
+                return self.async_create_entry(title=title, data=user_input)
 
         return self.async_show_form(
-            step_id="user",
-            data_schema=self.add_suggested_values_to_schema(
-                STEP_USER_DATA_SCHEMA, user_input
-            ),
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
         )
 
@@ -142,9 +174,7 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             if error := await self._async_validate(config_data):
                 errors["base"] = error
             else:
-                return self.async_create_entry(
-                    title="Energy Manager 300", data=config_data
-                )
+                return self.async_create_entry(title=MODEL_EM300, data=config_data)
 
         return self.async_show_form(
             step_id="ssdp_user",
@@ -156,25 +186,46 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
         """Handle re-authentication when the credentials are no longer valid."""
+        if CONF_TOKEN in entry_data:
+            return await self.async_step_reauth_token()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the new password."""
+        return await self._async_step_new_secret(
+            "reauth_confirm", STEP_PASSWORD_DATA_SCHEMA, user_input
+        )
+
+    async def async_step_reauth_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for a new access token."""
+        return await self._async_step_new_secret(
+            "reauth_token", STEP_TOKEN_DATA_SCHEMA, user_input
+        )
+
+    async def _async_step_new_secret(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """Validate the new password or token and update the entry."""
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
 
         if user_input is not None:
-            new_data = {**entry.data, CONF_PASSWORD: user_input[CONF_PASSWORD]}
+            new_data = {**entry.data, **user_input}
             if error := await self._async_validate(new_data):
                 errors["base"] = error
             else:
                 return self.async_update_reload_and_abort(entry, data=new_data)
 
         return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=STEP_PASSWORD_DATA_SCHEMA,
+            step_id=step_id,
+            data_schema=schema,
             errors=errors,
         )
 
