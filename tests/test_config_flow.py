@@ -3,13 +3,17 @@
 from unittest.mock import MagicMock
 
 import pytest
-import requests
 from homeassistant.config_entries import SOURCE_SSDP, SOURCE_USER
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from tqenergymanager300 import (
+    TqEnergyManagerAuthenticationError,
+    TqEnergyManagerConnectionError,
+    TqEnergyManagerResponseError,
+)
 
 from custom_components.tq_energymanager.const import CONF_SERIALNUMBER, DOMAIN
 
@@ -42,23 +46,21 @@ async def test_user_flow(hass: HomeAssistant, mock_client: MagicMock) -> None:
 
 
 @pytest.mark.parametrize(
-    ("side_effect", "login_result", "error"),
+    ("side_effect", "error"),
     [
-        (requests.exceptions.ConnectionError, True, "cannot_connect"),
-        (None, False, "invalid_auth"),
-        (RuntimeError, True, "unknown"),
+        (TqEnergyManagerConnectionError, "cannot_connect"),
+        (TqEnergyManagerAuthenticationError, "invalid_auth"),
+        (RuntimeError, "unknown"),
     ],
 )
 async def test_user_flow_errors(
     hass: HomeAssistant,
     mock_client: MagicMock,
-    side_effect: type[Exception] | None,
-    login_result: bool,
+    side_effect: type[Exception],
     error: str,
 ) -> None:
     """Test errors in the user flow and recovery afterwards."""
     mock_client.login.side_effect = side_effect
-    mock_client.login.return_value = login_result
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
@@ -70,7 +72,6 @@ async def test_user_flow_errors(
     assert result["errors"] == {"base": error}
 
     mock_client.login.side_effect = None
-    mock_client.login.return_value = True
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], MOCK_DATA
     )
@@ -121,7 +122,7 @@ async def test_ssdp_flow_error_and_recovery(
     hass: HomeAssistant, mock_client: MagicMock
 ) -> None:
     """Test an error in the discovery flow and recovery afterwards."""
-    mock_client.login.return_value = False
+    mock_client.login.side_effect = TqEnergyManagerAuthenticationError
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_SSDP}, data=SSDP_INFO
@@ -133,7 +134,7 @@ async def test_ssdp_flow_error_and_recovery(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
 
-    mock_client.login.return_value = True
+    mock_client.login.side_effect = None
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {CONF_PASSWORD: "secret"},
@@ -175,18 +176,17 @@ async def test_ssdp_flow_updates_host(
 
 
 @pytest.mark.parametrize(
-    ("side_effect", "login_result", "error"),
+    ("side_effect", "error"),
     [
-        (requests.exceptions.Timeout, True, "cannot_connect"),
-        (None, False, "invalid_auth"),
+        (TqEnergyManagerResponseError, "cannot_connect"),
+        (TqEnergyManagerAuthenticationError, "invalid_auth"),
     ],
 )
 async def test_reauth_flow(
     hass: HomeAssistant,
     mock_client: MagicMock,
     mock_config_entry: MockConfigEntry,
-    side_effect: type[Exception] | None,
-    login_result: bool,
+    side_effect: type[Exception],
     error: str,
 ) -> None:
     """Test the reauth flow, including an error and the recovery."""
@@ -197,7 +197,6 @@ async def test_reauth_flow(
     assert result["step_id"] == "reauth_confirm"
 
     mock_client.login.side_effect = side_effect
-    mock_client.login.return_value = login_result
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "new"}
     )
@@ -205,7 +204,6 @@ async def test_reauth_flow(
     assert result["errors"] == {"base": error}
 
     mock_client.login.side_effect = None
-    mock_client.login.return_value = True
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "new"}
     )

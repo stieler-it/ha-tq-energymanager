@@ -67,7 +67,7 @@ All entities belong to one device.
 ## Data updates
 
 The integration polls data from the device every 60 seconds.
-If a request fails, the integration logs in again and tries once more before the entities become unavailable.
+If the session on the device has expired, the integration logs in again and retries once. If the device cannot be reached, the entities become unavailable until the next successful update.
 
 ## Known limitations
 

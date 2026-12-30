@@ -2,7 +2,6 @@
 
 from unittest.mock import MagicMock
 
-import requests
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
@@ -11,10 +10,12 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
+from tqenergymanager300 import (
+    TqEnergyManagerAuthenticationError,
+    TqEnergyManagerConnectionError,
+)
 
 from custom_components.tq_energymanager.coordinator import SCAN_INTERVAL
-
-from .conftest import MOCK_MEASUREMENTS
 
 POWER_ENTITY = "sensor.energy_manager_300_purchase_active_power"
 
@@ -41,7 +42,7 @@ async def test_setup_cannot_connect(
     mock_config_entry: MockConfigEntry,
 ) -> None:
     """Test the entry is retried when the device is not reachable."""
-    mock_client.login.side_effect = requests.exceptions.ConnectionError
+    mock_client.fetch_data.side_effect = TqEnergyManagerConnectionError
     mock_config_entry.add_to_hass(hass)
 
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -56,7 +57,7 @@ async def test_setup_invalid_auth_starts_reauth(
     mock_config_entry: MockConfigEntry,
 ) -> None:
     """Test a reauth flow is started on invalid credentials."""
-    mock_client.login.return_value = False
+    mock_client.fetch_data.side_effect = TqEnergyManagerAuthenticationError
     mock_config_entry.add_to_hass(hass)
 
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -68,28 +69,26 @@ async def test_setup_invalid_auth_starts_reauth(
     assert flows[0]["context"]["source"] == "reauth"
 
 
-async def test_relogin_when_session_expired(
+async def test_reauth_when_credentials_are_rejected_later(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_client: MagicMock,
     mock_config_entry: MockConfigEntry,
 ) -> None:
-    """Test the coordinator logs in again if fetching fails once."""
+    """Test a reauth flow is started if the password changes while running."""
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-    assert mock_client.login.call_count == 1
+    assert mock_config_entry.state is ConfigEntryState.LOADED
 
-    mock_client.fetch_data.side_effect = [
-        ValueError("Expecting value"),
-        dict(MOCK_MEASUREMENTS, active_power_purchase=999.0),
-    ]
+    mock_client.fetch_data.side_effect = TqEnergyManagerAuthenticationError
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    assert mock_client.login.call_count == 2
-    assert hass.states.get(POWER_ENTITY).state == "999.0"
+    flows = hass.config_entries.flow.async_progress()
+    assert len(flows) == 1
+    assert flows[0]["context"]["source"] == "reauth"
 
 
 async def test_unavailable_when_fetch_keeps_failing(
@@ -103,7 +102,7 @@ async def test_unavailable_when_fetch_keeps_failing(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    mock_client.fetch_data.side_effect = requests.exceptions.ConnectionError
+    mock_client.fetch_data.side_effect = TqEnergyManagerConnectionError
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
