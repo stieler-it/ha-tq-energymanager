@@ -1,4 +1,6 @@
 pytest-homeassistant-custom-component
 ruff
+# home-assistant-bluetooth allows any habluetooth, but the test plugin breaks with 10
+habluetooth<10
 # Keep in sync with the requirements in manifest.json
-tqenergymanager300==3.0.0b1
+tqenergymanager300==3.0.0
