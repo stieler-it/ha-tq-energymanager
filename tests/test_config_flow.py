@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from tqenergymanager300 import (
+from tqenergymanager import (
     TqEnergyManagerAuthenticationError,
     TqEnergyManagerConnectionError,
     TqEnergyManagerResponseError,

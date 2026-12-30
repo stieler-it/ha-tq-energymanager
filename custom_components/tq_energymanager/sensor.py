@@ -14,7 +14,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from tqenergymanager300.tqenergymanager300 import (
+from tqenergymanager import (
     TQDATA_ACTIVE_ENERGY_FEEDIN,
     TQDATA_ACTIVE_ENERGY_PURCHASE,
     TQDATA_ACTIVE_POWER_FEEDIN,

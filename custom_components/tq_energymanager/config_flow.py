@@ -16,7 +16,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServiceInfo
-from tqenergymanager300 import (
+from tqenergymanager import (
     TqEnergyManagerAuthenticationError,
     TqEnergyManagerError,
 )

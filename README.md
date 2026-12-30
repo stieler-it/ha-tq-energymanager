@@ -129,7 +129,7 @@ If you installed it from the Marketplace, you can remove the integration files i
 
 ## Development
 
-The integration uses the [tqenergymanager300](https://github.com/stieler-it/tqenergymanager300py) library.
+The integration uses the [tqenergymanager](https://github.com/stieler-it/tqenergymanager300py) library.
 
 ```bash
 pip install -r requirements_test.txt
