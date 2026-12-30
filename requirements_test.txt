@@ -3,4 +3,4 @@ ruff
 # home-assistant-bluetooth allows any habluetooth, but the test plugin breaks with 10
 habluetooth<10
 # Keep in sync with the requirements in manifest.json
-tqenergymanager==4.0.0
+tqenergymanager==4.1.0

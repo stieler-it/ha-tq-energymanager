@@ -23,6 +23,7 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 - TQ-Automation Energy Manager 300 (EM 300)
 - B-control Energy Manager EM-300
 - Kostal EM300LR
+- TQ-Automation Energy Manager 100 and 210 (EM100, EM210), based on the specification, not yet confirmed on a real device
 - TQ-Automation Energy Manager 420 (EM420), confirmed with software 3.5.0
 
 ## Prerequisites
@@ -38,14 +39,14 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 
 1. Go to **Settings** > **Devices & services**.
 2. Select **Add integration** and search for **TQ-Automation Energy Manager**.
-3. Select your device: Energy Manager 300 or Energy Manager 420.
+3. Select your device: Energy Manager 100, 210, 300 or 420.
 4. Enter the following information:
    - **Host**: The IP address or hostname of your Energy Manager. For example, `192.168.1.100`.
    - **Serial number**: The serial number of your Energy Manager. It is used as the login name.
-   - **Password** (EM300): The password of your Energy Manager.
+   - **Password** (EM100, EM210 and EM300): The password of your Energy Manager.
    - **Access token** (EM420): The access token you created on the device.
 
-Home Assistant can discover an EM300 on your network using SSDP.
+Home Assistant can discover an EM300 on your network using SSDP. Set up the other models by hand.
 For a discovered device, you only need to enter the password.
 
 ## Supported functionality
@@ -61,9 +62,10 @@ All entities belong to one device.
   - **Remarks**: This sensor can be used in the Energy dashboard.
 - **Feed-in active power**
   - **Description**: The power you currently feed into the grid, in W.
+  - **Remarks**: Not available on an EM100.
 - **Feed-in active energy**
   - **Description**: The total energy you have fed into the grid, in Wh.
-  - **Remarks**: This sensor can be used in the Energy dashboard.
+  - **Remarks**: Not available on an EM100. This sensor can be used in the Energy dashboard.
 - **Supply frequency**
   - **Description**: The frequency of the grid, in Hz.
   - **Remarks**: The device reports the frequency with an accuracy of three decimal places, for example 50.001 Hz. Home Assistant shows all three decimal places by default.
@@ -96,17 +98,19 @@ If the session on the device has expired, the integration logs in again and retr
 ## Known limitations
 
 - The integration only reads values from the device. It does not change any settings of your Energy Manager.
-- The integration provides the five sensors listed above.
+- The integration only provides the sensors listed above.
 
 ## Troubleshooting
 
 <details>
 <summary>Can't set up the device ("Failed to connect")</summary>
 
-This means Home Assistant cannot reach the Energy Manager under the host you entered.
+This means Home Assistant cannot reach the Energy Manager under the host you entered, or that the device sends no measurements.
 
 1. Make sure your Energy Manager is powered on and connected to your network.
 2. Check that the host is correct and that Home Assistant can reach the device on your network.
+3. Check that the data interface of the device is not switched off.
+4. Look for `tq_energymanager` in the Home Assistant log. It shows the reason.
 
 </details>
 

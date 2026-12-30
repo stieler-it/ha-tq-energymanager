@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_MODEL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import (
@@ -22,13 +22,20 @@ from tqenergymanager import (
 )
 
 from .client import create_client
-from .const import CONF_SERIALNUMBER, DOMAIN, MODEL_EM300, MODEL_EM420
+from .const import (
+    CONF_SERIALNUMBER,
+    DOMAIN,
+    MODEL_EM100,
+    MODEL_EM210,
+    MODEL_EM300,
+    MODEL_EM420,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
-STEP_EM300_DATA_SCHEMA = vol.Schema(
+STEP_SERIAL_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
         vol.Required(CONF_SERIALNUMBER): str,
@@ -50,14 +57,14 @@ STEP_TOKEN_DATA_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): PASSWORD_SELECTOR
 
 
 async def validate_input(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
-    """Validate the user input allows us to connect.
+    """Validate the user input allows us to read data.
 
     Raises CannotConnect or InvalidAuth.
     """
     client = create_client(hass, data)
 
     try:
-        await client.login()
+        await client.fetch_data()
     except TqEnergyManagerAuthenticationError as exc:
         raise InvalidAuth from exc
     except TqEnergyManagerError as exc:
@@ -97,14 +104,32 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Let the user choose the device type."""
-        return self.async_show_menu(step_id="user", menu_options=["em300", "em420"])
+        return self.async_show_menu(
+            step_id="user", menu_options=["em100", "em210", "em300", "em420"]
+        )
+
+    async def async_step_em100(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set up an EM100 with its serial number and password."""
+        return await self._async_step_device(
+            "em100", STEP_SERIAL_DATA_SCHEMA, MODEL_EM100, user_input
+        )
+
+    async def async_step_em210(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set up an EM210 with its serial number and password."""
+        return await self._async_step_device(
+            "em210", STEP_SERIAL_DATA_SCHEMA, MODEL_EM210, user_input
+        )
 
     async def async_step_em300(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Set up an EM300 with its serial number and password."""
         return await self._async_step_device(
-            "em300", STEP_EM300_DATA_SCHEMA, MODEL_EM300, user_input
+            "em300", STEP_SERIAL_DATA_SCHEMA, MODEL_EM300, user_input
         )
 
     async def async_step_em420(
@@ -119,7 +144,7 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         step_id: str,
         schema: vol.Schema,
-        title: str,
+        model: str,
         user_input: dict[str, Any] | None,
     ) -> ConfigFlowResult:
         """Ask for the connection details and create the entry."""
@@ -132,7 +157,9 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             if error := await self._async_validate(user_input):
                 errors["base"] = error
             else:
-                return self.async_create_entry(title=title, data=user_input)
+                return self.async_create_entry(
+                    title=model, data={**user_input, CONF_MODEL: model}
+                )
 
         return self.async_show_form(
             step_id=step_id,
@@ -174,7 +201,9 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             if error := await self._async_validate(config_data):
                 errors["base"] = error
             else:
-                return self.async_create_entry(title=MODEL_EM300, data=config_data)
+                return self.async_create_entry(
+                    title=MODEL_EM300, data={**config_data, CONF_MODEL: MODEL_EM300}
+                )
 
         return self.async_show_form(
             step_id="ssdp_user",

@@ -86,3 +86,31 @@ async def test_em420_device(
         (DOMAIN, "87654321"), mock_token_entry.entry_id
     )
     assert device.model == "Energy Manager 420"
+
+
+async def test_em100_has_no_feed_in_sensors(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    mock_client: MagicMock,
+    mock_em100_entry: MockConfigEntry,
+) -> None:
+    """Test an EM100 only gets sensors for the values it measures."""
+    mock_client.fetch_data.return_value = {
+        "active_power_purchase": 123.4,
+        "active_energy_purchase": 5000.0,
+        "supply_frequency": 50.01,
+    }
+    mock_em100_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_em100_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert set(hass.states.async_entity_ids("sensor")) == {
+        "sensor.energy_manager_100_purchase_active_power",
+        "sensor.energy_manager_100_purchase_active_energy",
+        "sensor.energy_manager_100_supply_frequency",
+    }
+
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, "12345678"), mock_em100_entry.entry_id
+    )
+    assert device.model == "Energy Manager 100"

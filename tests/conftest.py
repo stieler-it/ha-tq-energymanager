@@ -4,7 +4,7 @@ from collections.abc import Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_TOKEN
+from homeassistant.const import CONF_HOST, CONF_MODEL, CONF_PASSWORD, CONF_TOKEN
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.tq_energymanager.const import CONF_SERIALNUMBER, DOMAIN
@@ -43,6 +43,17 @@ def mock_config_entry() -> MockConfigEntry:
         domain=DOMAIN,
         title="Energy Manager 300",
         data=MOCK_DATA,
+        unique_id=MOCK_DATA[CONF_SERIALNUMBER],
+    )
+
+
+@pytest.fixture
+def mock_em100_entry() -> MockConfigEntry:
+    """Return a mocked config entry of an EM100."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="Energy Manager 100",
+        data={**MOCK_DATA, CONF_MODEL: "Energy Manager 100"},
         unique_id=MOCK_DATA[CONF_SERIALNUMBER],
     )
 

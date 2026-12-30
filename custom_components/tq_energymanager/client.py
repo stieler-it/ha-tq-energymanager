@@ -18,7 +18,7 @@ def create_client(
 ) -> TqEnergyManagerClient:
     """Create the client that matches the config entry data.
 
-    The EM420 is set up with an access token, the EM300 with a password.
+    The EM420 is set up with an access token, all other models with a password.
     """
     session = async_get_clientsession(hass)
     if CONF_TOKEN in data:
