@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Select your device",
+        "menu_options": {
+          "em300": "Energy Manager 300",
+          "em420": "Energy Manager 420"
+        }
+      },
+      "em300": {
         "description": "Enter the connection details of your TQ-Automation Energy Manager 300. The serial number is used as the login name.",
         "data": {
           "host": "Host",
@@ -12,6 +19,19 @@
           "host": "Hostname or IP address of the Energy Manager.",
           "serialnumber": "Serial number of the Energy Manager, used as login name.",
           "password": "Password of the Energy Manager."
+        }
+      },
+      "em420": {
+        "description": "Enter the connection details of your TQ-Automation Energy Manager 420. It needs an access token instead of a password.",
+        "data": {
+          "host": "Host",
+          "serialnumber": "Serial number",
+          "token": "Access token"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the Energy Manager.",
+          "serialnumber": "Serial number of the Energy Manager, used to identify the device in Home Assistant.",
+          "token": "Access token of the Energy Manager. Create it in the web interface of the device under Profile > Access tokens, and authorize it there."
         }
       },
       "ssdp_user": {
@@ -30,6 +50,15 @@
         },
         "data_description": {
           "password": "Password of the Energy Manager."
+        }
+      },
+      "reauth_token": {
+        "description": "The access token of the Energy Manager is no longer valid. Enter a new one.",
+        "data": {
+          "token": "Access token"
+        },
+        "data_description": {
+          "token": "Access token of the Energy Manager. Create it in the web interface of the device under Profile > Access tokens, and authorize it there."
         }
       }
     },

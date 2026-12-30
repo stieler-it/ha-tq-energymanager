@@ -66,3 +66,23 @@ async def test_frequency_display_precision(
 
     entry = entity_registry.async_get("sensor.energy_manager_300_supply_frequency")
     assert entry.options["sensor"]["suggested_display_precision"] == 3
+
+
+async def test_em420_device(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    mock_client: MagicMock,
+    mock_token_entry: MockConfigEntry,
+) -> None:
+    """Test the sensors and the device of an EM420."""
+    mock_token_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_token_entry.entry_id)
+    await hass.async_block_till_done()
+
+    sensor = hass.states.get("sensor.energy_manager_420_purchase_active_power")
+    assert sensor.state == "123.4"
+
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, "87654321"), mock_token_entry.entry_id
+    )
+    assert device.model == "Energy Manager 420"
