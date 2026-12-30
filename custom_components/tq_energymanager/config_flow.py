@@ -15,7 +15,11 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
-from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServiceInfo
+from homeassistant.helpers.service_info.ssdp import (
+    ATTR_UPNP_MODEL_NAME,
+    ATTR_UPNP_SERIAL,
+    SsdpServiceInfo,
+)
 from tqenergymanager import (
     TqEnergyManagerAuthenticationError,
     TqEnergyManagerError,
@@ -188,12 +192,34 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_SERIALNUMBER: str(serial_number),
         }
 
+        if discovery_info.upnp.get(ATTR_UPNP_MODEL_NAME) == MODEL_EM420:
+            return await self.async_step_ssdp_em420()
         return await self.async_step_ssdp_user()
 
     async def async_step_ssdp_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Reduced configuration step after SSDP."""
+        """Ask for the password of a discovered EM300."""
+        return await self._async_step_discovered(
+            "ssdp_user", STEP_PASSWORD_DATA_SCHEMA, MODEL_EM300, user_input
+        )
+
+    async def async_step_ssdp_em420(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the access token of a discovered EM420."""
+        return await self._async_step_discovered(
+            "ssdp_em420", STEP_TOKEN_DATA_SCHEMA, MODEL_EM420, user_input
+        )
+
+    async def _async_step_discovered(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        model: str,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """Ask for the password or token and create the entry."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -202,12 +228,12 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = error
             else:
                 return self.async_create_entry(
-                    title=MODEL_EM300, data={**config_data, CONF_MODEL: MODEL_EM300}
+                    title=model, data={**config_data, CONF_MODEL: model}
                 )
 
         return self.async_show_form(
-            step_id="ssdp_user",
-            data_schema=STEP_PASSWORD_DATA_SCHEMA,
+            step_id=step_id,
+            data_schema=schema,
             errors=errors,
         )
 

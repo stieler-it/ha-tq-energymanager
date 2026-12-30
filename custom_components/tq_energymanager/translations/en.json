@@ -71,6 +71,15 @@
           "password": "Password of the Energy Manager."
         }
       },
+      "ssdp_em420": {
+        "description": "An Energy Manager 420 was discovered. Enter an access token to finish the setup.",
+        "data": {
+          "token": "Access token"
+        },
+        "data_description": {
+          "token": "Access token of the Energy Manager. Create it in the web interface of the device under Profile > Access tokens, and authorize it there."
+        }
+      },
       "reauth_confirm": {
         "description": "The password of the Energy Manager is no longer valid. Enter the current password.",
         "data": {

@@ -8,6 +8,7 @@ from homeassistant.const import CONF_HOST, CONF_MODEL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.service_info.ssdp import ATTR_UPNP_SERIAL, SsdpServiceInfo
+from homeassistant.loader import async_get_ssdp
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from tqenergymanager import (
     TqEnergyManagerAuthenticationError,
@@ -262,3 +263,74 @@ async def test_em420_reauth_flow(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert mock_token_entry.data == {**MOCK_TOKEN_DATA, CONF_TOKEN: "new"}
+
+
+# As announced by an EM420 with software 3.5.0
+EM420_SSDP_INFO = SsdpServiceInfo(
+    ssdp_usn="uuid:mock-uuid::upnp:rootdevice",
+    ssdp_st="upnp:rootdevice",
+    ssdp_location="http://192.168.1.21:41826/mock-uuid.xml",
+    ssdp_server="Linux/6.12.11-em-g8660c1d47f4d UPnP/1.0 GUPnP/1.6.6",
+    upnp={
+        "deviceType": "urn:schemas-upnp-org:device:Basic:1",
+        "friendlyName": "EM420-87654321",
+        "manufacturer": "TQ-Systems GmbH",
+        "manufacturerURL": "https://www.tq-group.com/",
+        "modelName": "Energy Manager 420",
+        "UDN": "uuid:mock-uuid",
+        "serialNumber": "87654321",
+        "presentationURL": "http://192.168.1.21/",
+    },
+)
+
+
+async def test_em420_matches_manifest(hass: HomeAssistant) -> None:
+    """Test Home Assistant assigns the announcement to this integration."""
+    matchers = (await async_get_ssdp(hass))[DOMAIN]
+    assert any(EM420_SSDP_INFO.upnp.items() >= matcher.items() for matcher in matchers)
+
+
+async def test_em420_ssdp_flow(hass: HomeAssistant, mock_client: MagicMock) -> None:
+    """Test a discovered EM420 only asks for the token."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_SSDP}, data=EM420_SSDP_INFO
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "ssdp_em420"
+
+    mock_client.fetch_data.side_effect = TqEnergyManagerAuthenticationError
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TOKEN: "wrong"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "ssdp_em420"
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    mock_client.fetch_data.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TOKEN: "eyJ.token"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Energy Manager 420"
+    assert result["data"] == {
+        CONF_HOST: "192.168.1.21",
+        CONF_SERIALNUMBER: "87654321",
+        CONF_TOKEN: "eyJ.token",
+        CONF_MODEL: "Energy Manager 420",
+    }
+
+
+async def test_em420_ssdp_flow_already_configured(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_token_entry: MockConfigEntry,
+) -> None:
+    """Test discovery of an EM420 that was set up by hand updates its host."""
+    mock_token_entry.add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_SSDP}, data=EM420_SSDP_INFO
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert mock_token_entry.data[CONF_HOST] == "192.168.1.21"
