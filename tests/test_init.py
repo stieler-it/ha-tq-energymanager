@@ -1,11 +1,13 @@
 """Test the tq_energymanager integration setup."""
 
+from datetime import timedelta
 from unittest.mock import MagicMock
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -108,3 +110,31 @@ async def test_unavailable_when_fetch_keeps_failing(
     await hass.async_block_till_done()
 
     assert hass.states.get(POWER_ENTITY).state == STATE_UNAVAILABLE
+
+
+async def test_update_entity_every_five_seconds(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_client: MagicMock,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test an automation can request new data every five seconds."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    mock_client.fetch_data.reset_mock()
+
+    for count in range(1, 5):
+        await hass.services.async_call(
+            "homeassistant",
+            "update_entity",
+            {ATTR_ENTITY_ID: [POWER_ENTITY]},
+            blocking=True,
+        )
+        assert mock_client.fetch_data.call_count == count
+        # In steps, because the cooldown timer has to fire in between
+        for seconds in (3, 2):
+            freezer.tick(timedelta(seconds=seconds))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()

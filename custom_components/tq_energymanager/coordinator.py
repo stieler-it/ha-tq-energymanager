@@ -7,6 +7,7 @@ from typing import override
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from tqenergymanager300 import (
     TqEnergyManagerAuthenticationError,
@@ -19,6 +20,10 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL = timedelta(seconds=60)
+
+# Home Assistant's default of 10 seconds would slow down automations that call
+# homeassistant.update_entity every few seconds.
+REQUEST_REFRESH_COOLDOWN = 2.0
 
 type TqEnergyManagerConfigEntry = ConfigEntry[TqEnergyManagerCoordinator]
 
@@ -38,6 +43,9 @@ class TqEnergyManagerCoordinator(DataUpdateCoordinator[dict[str, float]]):
             config_entry=config_entry,
             name=DOMAIN,
             update_interval=SCAN_INTERVAL,
+            request_refresh_debouncer=Debouncer(
+                hass, _LOGGER, cooldown=REQUEST_REFRESH_COOLDOWN, immediate=True
+            ),
         )
         self.client = create_client(hass, config_entry.data)
 

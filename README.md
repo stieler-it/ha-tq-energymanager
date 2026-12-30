@@ -23,7 +23,7 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 - TQ-Automation Energy Manager 300 (EM 300)
 - B-control Energy Manager EM-300
 - Kostal EM300LR
-- TQ-Automation Energy Manager 420 (EM420), experimental: not yet confirmed on a real device
+- TQ-Automation Energy Manager 420 (EM420), confirmed with software 3.5.0
 
 ## Prerequisites
 
@@ -71,6 +71,26 @@ All entities belong to one device.
 ## Data updates
 
 The integration polls data from the device every 60 seconds.
+
+If you need newer data at certain times, let an automation call the `homeassistant.update_entity` action. One sensor is enough, because every update refreshes all sensors. This example updates every 5 seconds while another meter is unavailable:
+
+```yaml
+triggers:
+  - trigger: time_pattern
+    seconds: "/5"
+conditions:
+  - condition: state
+    entity_id: sensor.my_other_meter
+    state: unavailable
+actions:
+  - action: homeassistant.update_entity
+    data:
+      entity_id: sensor.energy_manager_420_purchase_active_power
+mode: single
+```
+
+Requests less than 2 seconds apart are combined.
+
 If the session on the device has expired, the integration logs in again and retries once. If the device cannot be reached, the entities become unavailable until the next successful update.
 
 ## Known limitations
