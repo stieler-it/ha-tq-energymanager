@@ -1,7 +1,6 @@
 # TQ-Automation Energy Manager for Home Assistant
 
-Read the energy meter values of the [TQ-Automation Energy Manager 300](https://www.tq-group.com/) in Home Assistant through its local JSON API.
-The same device is also sold as B-control Energy Manager EM-300 and as Kostal EM300LR.
+Read the energy meter values of a [TQ-Automation Energy Manager](https://www.tq-group.com/) (EM100, EM210, EM300 or EM420) in Home Assistant through its local JSON API.
 
 Use it to see how much power you draw from and feed into the grid, and to add your grid energy to the Energy dashboard.
 
