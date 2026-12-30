@@ -6,7 +6,7 @@ from typing import Any
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from tqenergymanager300 import TqEnergyManagerJsonClient, TqEnergyManagerTokenClient
+from tqenergymanager import TqEnergyManagerJsonClient, TqEnergyManagerTokenClient
 
 from .const import CONF_SERIALNUMBER
 

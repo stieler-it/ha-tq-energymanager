@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from tqenergymanager300 import (
+from tqenergymanager import (
     TqEnergyManagerAuthenticationError,
     TqEnergyManagerError,
 )
