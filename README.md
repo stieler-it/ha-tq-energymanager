@@ -45,8 +45,8 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
    - **Password** (EM100, EM210 and EM300): The password of your Energy Manager.
    - **Access token** (EM420): The access token you created on the device.
 
-Home Assistant can discover an EM300 on your network using SSDP. Set up the other models by hand.
-For a discovered device, you only need to enter the password.
+Home Assistant can discover an EM300 or EM420 on your network using SSDP. Set up the other models by hand.
+For a discovered device, you only need to enter the password, or the access token for an EM420.
 
 ## Supported functionality
 
