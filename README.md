@@ -20,10 +20,10 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 
 ## Supported devices
 
+- TQ-Automation Energy Manager 100 and 210 (EM100, EM210), based on the specification, not yet confirmed on a real device
 - TQ-Automation Energy Manager 300 (EM 300)
 - B-control Energy Manager EM-300
 - Kostal EM300LR
-- TQ-Automation Energy Manager 100 and 210 (EM100, EM210), based on the specification, not yet confirmed on a real device
 - TQ-Automation Energy Manager 420 (EM420), confirmed with software 3.5.0
 
 ## Prerequisites
