@@ -4,8 +4,36 @@
       "user": {
         "title": "Select your device",
         "menu_options": {
+          "em100": "Energy Manager 100",
+          "em210": "Energy Manager 210",
           "em300": "Energy Manager 300",
           "em420": "Energy Manager 420"
+        }
+      },
+      "em100": {
+        "description": "Enter the connection details of your TQ-Automation Energy Manager 100. The serial number is used as the login name.",
+        "data": {
+          "host": "Host",
+          "serialnumber": "Serial number",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the Energy Manager.",
+          "serialnumber": "Serial number of the Energy Manager, used as login name.",
+          "password": "Password of the Energy Manager."
+        }
+      },
+      "em210": {
+        "description": "Enter the connection details of your TQ-Automation Energy Manager 210. The serial number is used as the login name.",
+        "data": {
+          "host": "Host",
+          "serialnumber": "Serial number",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the Energy Manager.",
+          "serialnumber": "Serial number of the Energy Manager, used as login name.",
+          "password": "Password of the Energy Manager."
         }
       },
       "em300": {

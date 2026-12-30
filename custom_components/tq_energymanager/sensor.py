@@ -8,7 +8,13 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import CONF_TOKEN, UnitOfEnergy, UnitOfFrequency, UnitOfPower
+from homeassistant.const import (
+    CONF_MODEL,
+    CONF_TOKEN,
+    UnitOfEnergy,
+    UnitOfFrequency,
+    UnitOfPower,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -74,12 +80,17 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensor platform."""
     coordinator = entry.runtime_data
-    model = MODEL_EM420 if CONF_TOKEN in entry.data else MODEL_EM300
+    # Entries created before version 0.4.0 have no model.
+    model = entry.data.get(
+        CONF_MODEL, MODEL_EM420 if CONF_TOKEN in entry.data else MODEL_EM300
+    )
+    # An EM100 does not measure feed-in.
     async_add_entities(
         EnergyMeterSensor(
             coordinator, description, entry.data[CONF_SERIALNUMBER], model
         )
         for description in SENSOR_TYPES
+        if description.key in coordinator.data
     )
 
 
@@ -111,4 +122,4 @@ class EnergyMeterSensor(CoordinatorEntity[TqEnergyManagerCoordinator], SensorEnt
     @override
     def native_value(self) -> StateType:
         """Return the state of the sensor."""
-        return self.coordinator.data[self.entity_description.key]
+        return self.coordinator.data.get(self.entity_description.key)
