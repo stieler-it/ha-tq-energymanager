@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from typing import Any, override
 from urllib.parse import urlparse
 
-import voluptuous as vol
+import probatio
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_MODEL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.core import HomeAssistant
@@ -39,25 +39,43 @@ _LOGGER = logging.getLogger(__name__)
 
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
-STEP_SERIAL_DATA_SCHEMA = vol.Schema(
+STEP_SERIAL_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_SERIALNUMBER): str,
-        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
+        probatio.Required(CONF_HOST): str,
+        probatio.Required(CONF_SERIALNUMBER): str,
+        probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
     }
 )
 
-STEP_EM420_DATA_SCHEMA = vol.Schema(
+STEP_EM420_DATA_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_SERIALNUMBER): str,
-        vol.Required(CONF_TOKEN): PASSWORD_SELECTOR,
+        probatio.Required(CONF_HOST): str,
+        probatio.Required(CONF_SERIALNUMBER): str,
+        probatio.Required(CONF_TOKEN): PASSWORD_SELECTOR,
     }
 )
 
-STEP_PASSWORD_DATA_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
+STEP_PASSWORD_DATA_SCHEMA = probatio.Schema(
+    {probatio.Required(CONF_PASSWORD): PASSWORD_SELECTOR}
+)
 
-STEP_TOKEN_DATA_SCHEMA = vol.Schema({vol.Required(CONF_TOKEN): PASSWORD_SELECTOR})
+RECONFIGURE_PASSWORD_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_HOST): str,
+        probatio.Optional(CONF_PASSWORD): PASSWORD_SELECTOR,
+    }
+)
+
+RECONFIGURE_TOKEN_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_HOST): str,
+        probatio.Optional(CONF_TOKEN): PASSWORD_SELECTOR,
+    }
+)
+
+STEP_TOKEN_DATA_SCHEMA = probatio.Schema(
+    {probatio.Required(CONF_TOKEN): PASSWORD_SELECTOR}
+)
 
 
 async def validate_input(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
@@ -147,7 +165,7 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_step_device(
         self,
         step_id: str,
-        schema: vol.Schema,
+        schema: probatio.Schema,
         model: str,
         user_input: dict[str, Any] | None,
     ) -> ConfigFlowResult:
@@ -215,7 +233,7 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_step_discovered(
         self,
         step_id: str,
-        schema: vol.Schema,
+        schema: probatio.Schema,
         model: str,
         user_input: dict[str, Any] | None,
     ) -> ConfigFlowResult:
@@ -261,10 +279,62 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             "reauth_token", STEP_TOKEN_DATA_SCHEMA, user_input
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user change the host and the password or token."""
+        if CONF_TOKEN in self._get_reconfigure_entry().data:
+            return await self.async_step_reconfigure_token(user_input)
+        return await self.async_step_reconfigure_password(user_input)
+
+    async def async_step_reconfigure_password(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the host and optionally a new password."""
+        return await self._async_step_change_connection(
+            "reconfigure_password", RECONFIGURE_PASSWORD_SCHEMA, user_input
+        )
+
+    async def async_step_reconfigure_token(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the host and optionally a new access token."""
+        return await self._async_step_change_connection(
+            "reconfigure_token", RECONFIGURE_TOKEN_SCHEMA, user_input
+        )
+
+    async def _async_step_change_connection(
+        self,
+        step_id: str,
+        schema: probatio.Schema,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """Validate the new connection details and update the entry.
+
+        The serial number cannot be changed, because it identifies the device. A
+        secret that is left empty stays as it is.
+        """
+        errors: dict[str, str] = {}
+        entry = self._get_reconfigure_entry()
+
+        if user_input is not None:
+            updates = {key: value for key, value in user_input.items() if value}
+            if error := await self._async_validate({**entry.data, **updates}):
+                errors["base"] = error
+            else:
+                return self.async_update_reload_and_abort(entry, data_updates=updates)
+
+        suggested = user_input or {CONF_HOST: entry.data[CONF_HOST]}
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+        )
+
     async def _async_step_new_secret(
         self,
         step_id: str,
-        schema: vol.Schema,
+        schema: probatio.Schema,
         user_input: dict[str, Any] | None,
     ) -> ConfigFlowResult:
         """Validate the new password or token and update the entry."""

@@ -44,13 +44,14 @@ async def test_setup_cannot_connect(
     mock_config_entry: MockConfigEntry,
 ) -> None:
     """Test the entry is retried when the device is not reachable."""
-    mock_client.fetch_data.side_effect = TqEnergyManagerConnectionError
+    mock_client.fetch_data.side_effect = TqEnergyManagerConnectionError("timed out")
     mock_config_entry.add_to_hass(hass)
 
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert mock_config_entry.reason == "Error fetching data: timed out"
 
 
 async def test_setup_invalid_auth_starts_reauth(
@@ -66,6 +67,7 @@ async def test_setup_invalid_auth_starts_reauth(
     await hass.async_block_till_done()
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    assert mock_config_entry.reason == "The Energy Manager rejected the credentials"
     flows = hass.config_entries.flow.async_progress()
     assert len(flows) == 1
     assert flows[0]["context"]["source"] == "reauth"

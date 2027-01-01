@@ -9,6 +9,10 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 known-first-party = ["custom_components"]
 combine-as-imports = true
 
+[tool.mypy]
+strict = true
+files = ["custom_components/tq_energymanager"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
