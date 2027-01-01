@@ -60,7 +60,7 @@ For a discovered device, you only need to enter the password, or the access toke
 
 If the address, password or access token of your Energy Manager has changed, go to **Settings** > **Devices & services** > **TQ-Automation Energy Manager**, select the three dots menu next to the entry and select **Reconfigure**. Leave the password or access token empty to keep the current one.
 
-The serial number cannot be changed. To use another Energy Manager, add it as a new device.
+The serial number cannot be changed. To use another Energy Manager, add it as a new device. If Home Assistant has discovered an EM420 with a different serial number under the new host, it refuses the change.
 
 ## Supported functionality
 

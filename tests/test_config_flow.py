@@ -1,6 +1,8 @@
 """Test the tq_energymanager config flow."""
 
-from unittest.mock import MagicMock
+import socket
+from dataclasses import replace
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import SOURCE_SSDP, SOURCE_USER
@@ -422,3 +424,75 @@ async def test_reconfigure_flow_errors(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert mock_config_entry.data == {**MOCK_DATA, CONF_HOST: "192.168.1.99"}
+
+
+@pytest.mark.parametrize(
+    ("host", "announcements", "different"),
+    [
+        ("192.168.1.21", [("192.168.1.21", "11111111")], True),
+        ("em420.local", [("192.168.1.21", "11111111")], True),
+        ("192.168.1.21", [("192.168.1.21", "87654321")], False),
+        # The announcement of a device that had the address before
+        (
+            "192.168.1.21",
+            [("192.168.1.21", "11111111"), ("192.168.1.21", "87654321")],
+            False,
+        ),
+        # Nothing known about the new host
+        ("192.168.1.21", [("192.168.1.50", "11111111")], False),
+        ("192.168.1.21", [], False),
+        ("unknown.local", [("192.168.1.21", "11111111")], False),
+    ],
+)
+async def test_reconfigure_em420_checks_serial_number(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_token_entry: MockConfigEntry,
+    host: str,
+    announcements: list[tuple[str, str]],
+    different: bool,
+) -> None:
+    """Test a different EM420 is refused if its announcement is known."""
+    hass.config.components.add("ssdp")
+    mock_token_entry.add_to_hass(hass)
+    infos = [
+        replace(
+            EM420_SSDP_INFO,
+            ssdp_location=f"http://{address}:41826/mock-uuid.xml",
+            upnp={**EM420_SSDP_INFO.upnp, ATTR_UPNP_SERIAL: serial},
+        )
+        for address, serial in announcements
+    ]
+
+    async def getaddrinfo(name: str, *args: object, **kwargs: object) -> list[tuple]:
+        if name == "unknown.local":
+            raise socket.gaierror
+        address = "192.168.1.21" if name == "em420.local" else name
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 0))]
+
+    result = await mock_token_entry.start_reconfigure_flow(hass)
+    with (
+        patch.object(hass.loop, "getaddrinfo", getaddrinfo),
+        patch(
+            "custom_components.tq_energymanager.config_flow.ssdp"
+            ".async_get_discovery_info_by_st",
+            return_value=infos,
+        ),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: host, CONF_TOKEN: "new"}
+        )
+
+        if different:
+            assert result["type"] is FlowResultType.FORM
+            assert result["errors"] == {"base": "different_device"}
+            assert mock_token_entry.data == MOCK_TOKEN_DATA
+
+            # Recover by entering another host
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {CONF_HOST: "192.168.1.11"}
+            )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"

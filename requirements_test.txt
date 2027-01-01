@@ -5,3 +5,5 @@ mypy
 habluetooth<10
 # Keep in sync with the requirements in manifest.json
 tqenergymanager==4.1.0
+# Required by the ssdp integration, which Home Assistant installs at runtime
+async-upnp-client
