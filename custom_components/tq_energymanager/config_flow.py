@@ -1,11 +1,13 @@
 """Config flow for tq_energymanager integration."""
 
 import logging
+import socket
 from collections.abc import Mapping
 from typing import Any, override
 from urllib.parse import urlparse
 
 import probatio
+from homeassistant.components import ssdp
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_MODEL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.core import HomeAssistant
@@ -303,6 +305,33 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             "reconfigure_token", RECONFIGURE_TOKEN_SCHEMA, user_input
         )
 
+    async def _async_is_other_em420(self, host: str, serial_number: str) -> bool:
+        """Return whether only EM420 with other serial numbers announced this host.
+
+        The API does not tell the serial number, so this relies on SSDP. Without an
+        announcement from the host, the device cannot be checked.
+        """
+        if "ssdp" not in self.hass.config.components:
+            return False
+        try:
+            addresses = {
+                info[4][0]
+                for info in await self.hass.loop.getaddrinfo(
+                    host, None, family=socket.AF_INET
+                )
+            }
+        except OSError:
+            return False
+        announced = {
+            info.upnp.get(ATTR_UPNP_SERIAL)
+            for info in await ssdp.async_get_discovery_info_by_st(
+                self.hass, "upnp:rootdevice"
+            )
+            if info.upnp.get(ATTR_UPNP_MODEL_NAME) == MODEL_EM420
+            and urlparse(info.ssdp_location).hostname in addresses
+        } - {None}
+        return bool(announced) and serial_number not in announced
+
     async def _async_step_change_connection(
         self,
         step_id: str,
@@ -319,7 +348,11 @@ class TqEnergyManagerConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             updates = {key: value for key, value in user_input.items() if value}
-            if error := await self._async_validate({**entry.data, **updates}):
+            if CONF_TOKEN in entry.data and await self._async_is_other_em420(
+                user_input[CONF_HOST], entry.data[CONF_SERIALNUMBER]
+            ):
+                errors["base"] = "different_device"
+            elif error := await self._async_validate({**entry.data, **updates}):
                 errors["base"] = error
             else:
                 return self.async_update_reload_and_abort(entry, data_updates=updates)

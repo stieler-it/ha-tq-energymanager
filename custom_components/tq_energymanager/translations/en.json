@@ -124,7 +124,8 @@
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "different_device": "This is a different device. To use it, add it as a new device."
     },
     "abort": {
       "already_configured": "Device is already configured",
