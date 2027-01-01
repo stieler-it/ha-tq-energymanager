@@ -58,6 +58,12 @@ class TqEnergyManagerCoordinator(DataUpdateCoordinator[dict[str, float]]):
         try:
             return await self.client.fetch_data()
         except TqEnergyManagerAuthenticationError as err:
-            raise ConfigEntryAuthFailed("Invalid credentials") from err
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
         except TqEnergyManagerError as err:
-            raise UpdateFailed(f"Error fetching data: {err}") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err

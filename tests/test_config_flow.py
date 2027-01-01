@@ -130,6 +130,7 @@ async def test_ssdp_flow(hass: HomeAssistant, mock_client: MagicMock) -> None:
         CONF_PASSWORD: "secret",
         CONF_MODEL: "Energy Manager 300",
     }
+    assert result["result"].unique_id == "12345678"
 
 
 async def test_ssdp_flow_error_and_recovery(
@@ -318,6 +319,7 @@ async def test_em420_ssdp_flow(hass: HomeAssistant, mock_client: MagicMock) -> N
         CONF_TOKEN: "eyJ.token",
         CONF_MODEL: "Energy Manager 420",
     }
+    assert result["result"].unique_id == "87654321"
 
 
 async def test_em420_ssdp_flow_already_configured(
@@ -334,3 +336,89 @@ async def test_em420_ssdp_flow_already_configured(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert mock_token_entry.data[CONF_HOST] == "192.168.1.21"
+
+
+@pytest.mark.parametrize(
+    ("entry_fixture", "step_id", "secret_key"),
+    [
+        ("mock_config_entry", "reconfigure_password", CONF_PASSWORD),
+        ("mock_token_entry", "reconfigure_token", CONF_TOKEN),
+    ],
+)
+@pytest.mark.parametrize("secret", [{}, {"secret": ""}, {"secret": "new"}])
+async def test_reconfigure_flow(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    request: pytest.FixtureRequest,
+    entry_fixture: str,
+    step_id: str,
+    secret_key: str,
+    secret: dict[str, str],
+) -> None:
+    """Test changing the host, with and without a new password or token."""
+    entry: MockConfigEntry = request.getfixturevalue(entry_fixture)
+    old_data = dict(entry.data)
+    entry.add_to_hass(hass)
+
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == step_id
+    suggested = {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+        if key.description
+    }
+    assert suggested == {CONF_HOST: old_data[CONF_HOST]}
+
+    user_input = {CONF_HOST: "192.168.1.99"}
+    if "secret" in secret:
+        user_input[secret_key] = secret["secret"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == {
+        **old_data,
+        CONF_HOST: "192.168.1.99",
+        secret_key: secret.get("secret") or old_data[secret_key],
+    }
+
+
+@pytest.mark.parametrize(
+    ("side_effect", "error"),
+    [
+        (TqEnergyManagerConnectionError, "cannot_connect"),
+        (TqEnergyManagerAuthenticationError, "invalid_auth"),
+        (RuntimeError, "unknown"),
+    ],
+)
+async def test_reconfigure_flow_errors(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_config_entry: MockConfigEntry,
+    side_effect: type[Exception],
+    error: str,
+) -> None:
+    """Test a failed reconfiguration keeps the entry, and the recovery."""
+    mock_config_entry.add_to_hass(hass)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+
+    mock_client.fetch_data.side_effect = side_effect
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "192.168.1.99"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+    assert mock_config_entry.data == MOCK_DATA
+
+    mock_client.fetch_data.side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "192.168.1.99"}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data == {**MOCK_DATA, CONF_HOST: "192.168.1.99"}

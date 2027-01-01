@@ -17,6 +17,12 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 
 <!-- ha-marketplace:exclude-end -->
 
+## Use cases
+
+- Track how much energy you draw from and feed into the grid in the Energy dashboard.
+- Start the dishwasher or charge your car while your solar system feeds power into the grid.
+- Get a notification when your home draws an unusual amount of power.
+
 ## Supported devices
 
 - TQ-Automation Energy Manager 100 and 210 (EM100, EM210), based on the specification, not yet confirmed on a real device
@@ -24,6 +30,8 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 - B-control Energy Manager EM-300
 - Kostal EM300LR
 - TQ-Automation Energy Manager 420 (EM420), confirmed with software 3.5.0
+
+Other models are not supported. The EM400 and EM410 may use the same interface as the EM420, but nobody has tested them with this integration yet.
 
 ## Prerequisites
 
@@ -47,6 +55,12 @@ After the installation, restart Home Assistant if the Marketplace asks you to.
 
 Home Assistant can discover an EM300 or EM420 on your network using SSDP. Set up the other models by hand.
 For a discovered device, you only need to enter the password, or the access token for an EM420.
+
+### Changing the connection details
+
+If the address, password or access token of your Energy Manager has changed, go to **Settings** > **Devices & services** > **TQ-Automation Energy Manager**, select the three dots menu next to the entry and select **Reconfigure**. Leave the password or access token empty to keep the current one.
+
+The serial number cannot be changed. To use another Energy Manager, add it as a new device.
 
 ## Supported functionality
 
@@ -123,6 +137,10 @@ This means the Energy Manager did not accept the serial number and password, or 
 
 </details>
 
+### Reporting a problem
+
+Download the diagnostics and attach them to your [issue](https://github.com/stieler-it/ha-tq-energymanager/issues): go to **Settings** > **Devices & services** > **TQ-Automation Energy Manager**, select the three dots menu next to the entry and select **Download diagnostics**. The file contains the last measurements, but not your host, serial number, password or access token.
+
 ## Removing the integration
 
 1. Go to **Settings** > **Devices & services** and select **TQ-Automation Energy Manager**.
@@ -137,6 +155,7 @@ The integration uses the [tqenergymanager](https://github.com/stieler-it/tqenerg
 ```bash
 pip install -r requirements_test.txt
 ruff check . && ruff format --check .
+mypy
 pytest
 ```
 

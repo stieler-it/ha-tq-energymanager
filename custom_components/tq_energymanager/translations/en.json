@@ -97,6 +97,28 @@
         "data_description": {
           "token": "Access token of the Energy Manager. Create it in the web interface of the device under Profile > Access tokens, and authorize it there."
         }
+      },
+      "reconfigure_password": {
+        "description": "Change the connection details of your Energy Manager.",
+        "data": {
+          "host": "Host",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the Energy Manager.",
+          "password": "Leave empty to keep the current password."
+        }
+      },
+      "reconfigure_token": {
+        "description": "Change the connection details of your Energy Manager.",
+        "data": {
+          "host": "Host",
+          "token": "Access token"
+        },
+        "data_description": {
+          "host": "Hostname or IP address of the Energy Manager.",
+          "token": "Leave empty to keep the current access token."
+        }
       }
     },
     "error": {
@@ -107,7 +129,8 @@
     "abort": {
       "already_configured": "Device is already configured",
       "cannot_connect": "Failed to connect",
-      "reauth_successful": "Re-authentication was successful"
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Reconfiguration was successful"
     }
   },
   "entity": {
@@ -127,6 +150,14 @@
       "supply_frequency": {
         "name": "Supply frequency"
       }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The Energy Manager rejected the credentials."
+    },
+    "update_failed": {
+      "message": "Error fetching data: {error}"
     }
   }
 }
